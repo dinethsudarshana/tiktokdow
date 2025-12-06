@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+  <title>TikTok Downloader X MALIK</title>
+
+  <link rel="icon" type="images000.png" href="images000.png" />
+
+  <style>
+
+    *{margin:0;padding:0;box-sizing:border-box}
+
+    html,body{height:100%;font-family:'Segoe UI',sans-serif;background:#000;color:#00ff66;overflow:hidden}
+
+    /* Canvas full-screen */
+
+    canvas{position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:0;display:block}
+
+    /* CRT scanline overlay */
+
+    .crt {
+
+      position:fixed;
+
+      top:0;left:0;width:100%;height:100%;
+
+      pointer-events:none;
+
+      background-image: linear-gradient(rgba(0,0,0,0.03) 50%, rgba(0,0,0,0.97) 51%);
+
+      background-size: 100% 4px;
+
+      mix-blend-mode: overlay;
+
+      z-index:1;
+
+    }
+
+    /* subtle vignette */
+
+    .vignette {
+
+      position:fixed;inset:0;
+
+      pointer-events:none;
+
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 35%, rgba(0,0,0,0.6) 100%);
+
+      z-index:1;
+
+    }
+
+    .container{
+
+      position:absolute;
+
+      top:50%;left:50%;
+
+      transform:translate(-50%,-50%);
+
+      z-index:2;
+
+      background: rgba(0,0,0,0.7);
+
+      border: 1px solid rgba(0,255,150,0.08);
+
+      border-radius:14px;
+
+      padding:22px;
+
+      width:90%;max-width:420px;
+
+      box-shadow: 0 0 30px rgba(0,255,150,0.06);
+
+      text-align:center;
+
+      color: #c8ffd6;
+
+      backdrop-filter: blur(4px);
+
+    }
+
+    h1{margin-bottom:14px;color:#00ff66;font-size:18px}
+
+    input{
+
+      width:100%;padding:12px;margin:10px 0;
+
+      border-radius:10px;border:1px solid rgba(0,255,150,0.08);
+
+      font-size:15px;background:rgba(0,0,0,0.55);color:#bfffd6;
+
+    }
+
+    button{
+
+      background:#00ff66;color:black;font-weight:700;
+
+      padding:12px;width:100%;border-radius:10px;
+
+      border:none;cursor:pointer;font-size:15px;transition:.2s
+
+    }
+
+    button:hover{filter:brightness(.95)}
+
+    #result{margin-top:14px;color:#c8ffd6;font-size:14px}
+
+    .whatsapp-link{display:inline-block;margin-top:14px;background:#00ff66;color:black;padding:10px 18px;border-radius:22px;text-decoration:none;font-weight:700;box-shadow:0 0 14px rgba(0,255,102,0.12);}
+
+    .download-btn{background:#00ff66;color:black;padding:10px 18px;border-radius:10px;text-decoration:none;display:inline-block;margin-top:10px;font-size:15px;font-weight:700;}
+
+  </style>
+
+</head>
+
+<body>
+
+<canvas id="matrixCanvas"></canvas>
+
+<div class="crt"></div>
+
+<div class="vignette"></div>
+
+<div class="container">
+
+  <h1>TIKTOK DOWNLOADER X BLACK KILLER 🥂</h1>
+
+  <input type="url" id="videoUrl" placeholder="Paste TikTok video URL" required />
+
+  <button onclick="downloadVideo()">Download Video</button>
+
+  <div id="result"></div>
+
+  <a class="whatsapp-link" href="https://whatsapp.com/channel/0029VbAh0KFFsn0YykW7hC2U" target="_blank">Contact via WhatsApp</a>
+
+  <br/>
+
+  <a class="whatsapp-link" href="https://t.me/Netwarr804" target="_blank" style="margin-top:8px;display:inline-block">FAHAD ARAIN ⭐</a>
+
+</div>
+
+<script>
+
+  /* ===== Hacking-style terminal + sparse network overlay =====
+
+     - horizontal & vertical code streams (not matrix rain)
+
+     - slight flicker, green CRT look
+
+     - sparse network dots + connecting lines
+
+     - adjustable constants below
+
+  */
+
+  const c = document.getElementById('matrixCanvas');
+
+  const ctx = c.getContext('2d');
+
+  function resize() {
+
+    const dpr = window.devicePixelRatio || 1;
+
+    c.width = Math.floor(window.innerWidth * dpr);
+
+    c.height = Math.floor(window.innerHeight * dpr);
+
+    c.style.width = window.innerWidth + 'px';
+
+    c.style.height = window.innerHeight + 'px';
+
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  }
+
+  window.addEventListener('resize', resize);
+
+  resize();
+
+  // CONFIG - tweak these for more/less elements
+
+  const COL_COUNT = Math.max(10, Math.floor(window.innerWidth / 160)); // vertical code columns
+
+  const ROW_CODE_SPEED = 0.2;   // vertical code stream speed
+
+  const HLINE_COUNT = 18;       // horizontal floating code lines
+
+  const NODE_COUNT = 28;        // network dots
+
+  const NODE_CONNECT_DIST = 160;
+
+  const NODE_CONNECT_PROB = 0.035; // keep low -> sparse lines
+
+  const CHAR_POOL = "0123456789ABCDEF<>[]{}()/*-_=+;:,.#@$%ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+  // prepare vertical code columns (long static columns, with flicker on segments)
+
+  const columns = [];
+
+  for (let i=0;i<COL_COUNT;i++){
+
+    const x = (i+0.5) * (window.innerWidth / COL_COUNT);
+
+    const col = {
+
+      x,
+
+      offset: Math.random()*window.innerHeight,
+
+      speed: ROW_CODE_SPEED * (0.6 + Math.random()*1.2),
+
+      width: 6 + Math.random()*8,
+
+      chars: []
+
+    };
+
+    // build a long string of hex-like blocks
+
+    const len = 80 + Math.floor(Math.random()*40);
+
+    for (let j=0;j<len;j++){
+
+      const str = randString(6);
+
+      col.chars.push({text: str, alpha: 0.02 + Math.random()*0.6});
+
+    }
+
+    columns.push(col);
+
+  }
+
+  // horizontal floating code lines
+
+  const hLines = [];
+
+  for (let i=0;i<HLINE_COUNT;i++){
+
+    hLines.push({
+
+      x: Math.random()*window.innerWidth,
+
+      y: Math.random()*window.innerHeight,
+
+      vx: (Math.random()*0.6 + 0.1) * (Math.random()<0.5?-1:1),
+
+      text: randString(40 + Math.floor(Math.random()*40)),
+
+      alpha: 0.08 + Math.random()*0.45,
+
+      flick: Math.random()*4000
+
+    });
+
+  }
+
+  // network nodes for dots+lines overlay
+
+  const nodes = [];
+
+  for (let i=0;i<NODE_COUNT;i++){
+
+    nodes.push({
+
+      x: Math.random()*window.innerWidth,
+
+      y: Math.random()*window.innerHeight,
+
+      vx: (Math.random()-0.5)*0.25,
+
+      vy: (Math.random()-0.5)*0.25,
+
+      r: 1.5 + Math.random()*2.5,
+
+      pulse: Math.random()*2*Math.PI
+
+    });
+
+  }
+
+  // mouse slight attractor
+
+  const mouse = {x:-9999,y:-9999};
+
+  window.addEventListener('mousemove', e => {mouse.x=e.clientX; mouse.y=e.clientY});
+
+  window.addEventListener('mouseout', ()=>{mouse.x=-9999;mouse.y=-9999});
+
+  let last = performance.now();
+
+  function loop(now){
+
+    const dt = (now - last) / 16.666; last = now;
+
+    ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+
+    // subtle background (deep green/black)
+
+    const bg = ctx.createLinearGradient(0,0,window.innerWidth,window.innerHeight);
+
+    bg.addColorStop(0,'#00120a');
+
+    bg.addColorStop(1,'#001b10');
+
+    ctx.fillStyle = bg;
+
+    ctx.fillRect(0,0,window.innerWidth,window.innerHeight);
+
+    // draw vertical code columns (solid blocks, not rain)
+
+    ctx.font = '12px "Courier New", monospace';
+
+    ctx.textAlign = 'left';
+
+    for (const col of columns){
+
+      col.offset += col.speed * dt;
+
+      // wrap offset
+
+      if (col.offset > window.innerHeight + 200) col.offset = -200;
+
+      // draw a stack of blocks
+
+      let y = -Math.floor(col.offset % 18) - 18;
+
+      for (let k=0;k<col.chars.length;k++){
+
+        const item = col.chars[k];
+
+        // subtle flicker
+
+        const flick = Math.sin((now + k*137) * 0.005) * 0.25 + Math.random()*0.12;
+
+        const alpha = clamp(item.alpha + flick, 0.02, 0.95);
+
+        // shadowed neon effect for first characters occasionally
+
+        ctx.fillStyle = `rgba(0,255,150,${0.06*alpha})`;
+
+        ctx.fillText(item.text, col.x, y);
+
+        ctx.fillStyle = `rgba(0,255,120,${0.28*alpha})`;
+
+        ctx.fillText(item.text, col.x-0.6, y+0.6);
+
+        // brighter occasional glyphs
+
+        if (Math.random() < 0.012) {
+
+          ctx.fillStyle = `rgba(180,255,150,${0.9*alpha})`;
+
+          ctx.fillText(item.text, col.x-1.2, y+1.2);
+
+        }
+
+        y += 18;
+
+        if (y > window.innerHeight + 40) break;
+
+      }
+
+    }
+
+    // draw horizontal moving code lines (floaters)
+
+    ctx.font = '13px "Courier New", monospace';
+
+    for (const hl of hLines){
+
+      hl.x += hl.vx * dt;
+
+      // slight vertical drift
+
+      hl.y += Math.sin((now+hl.flick)*0.0008)*0.2;
+
+      if (hl.x < -800) hl.x = window.innerWidth + 80;
+
+      if (hl.x > window.innerWidth + 800) hl.x = -800;
+
+      // flicker alpha for glitchy look
+
+      const a = clamp(hl.alpha + Math.sin((now+hl.flick)*0.006)*0.15, 0.01, 0.9);
+
+      // draw shadow + bright text
+
+      ctx.fillStyle = `rgba(0,40,0,${0.12*a})`;
+
+      ctx.fillText(hl.text, hl.x+1.2, hl.y+1.2);
+
+      ctx.fillStyle = `rgba(0,255,140,${0.8*a})`;
+
+      ctx.fillText(hl.text, hl.x, hl.y);
+
+    }
+
+    // draw sparse network lines between nodes
+
+    for (let i=0;i<nodes.length;i++){
+
+      for (let j=i+1;j<nodes.length;j++){
+
+        const a = nodes[i], b = nodes[j];
+
+        const dx = a.x - b.x, dy = a.y - b.y;
+
+        const dist = Math.hypot(dx,dy);
+
+        if (dist < NODE_CONNECT_DIST && Math.random() < NODE_CONNECT_PROB) {
+
+          const alp = (1 - dist / NODE_CONNECT_DIST) * 0.55;
+
+          ctx.strokeStyle = `rgba(0,255,150,${alp})`;
+
+          ctx.lineWidth = 1;
+
+          ctx.beginPath();
+
+          ctx.moveTo(a.x, a.y);
+
+          ctx.lineTo(b.x, b.y);
+
+          ctx.stroke();
+
+        }
+
+      }
+
+    }
+
+    // draw nodes (dots) with glow
+
+    for (const n of nodes){
+
+      // mouse attraction subtle
+
+      if (mouse.x > 0){
+
+        const dxm = mouse.x - n.x, dym = mouse.y - n.y;
+
+        const md = Math.hypot(dxm,dym);
+
+        if (md < 220){
+
+          n.vx += (dxm/md) * 0.0015 * (1 - md/220);
+
+          n.vy += (dym/md) * 0.0015 * (1 - md/220);
+
+        }
+
+      }
+
+      n.x += n.vx * dt;
+
+      n.y += n.vy * dt;
+
+      // wandering
+
+      n.vx += (Math.random()-0.5)*0.02;
+
+      n.vy += (Math.random()-0.5)*0.02;
+
+      n.vx *= 0.995; n.vy *= 0.995;
+
+      // wrap
+
+      if (n.x < -30) n.x = window.innerWidth + 30;
+
+      if (n.x > window.innerWidth + 30) n.x = -30;
+
+      if (n.y < -30) n.y = window.innerHeight + 30;
+
+      if (n.y > window.innerHeight + 30) n.y = -30;
+
+      // glow
+
+      const rad = n.r * (1 + 0.6 * Math.sin(now*0.004 + n.pulse));
+
+      const g = ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,rad*6);
+
+      g.addColorStop(0, 'rgba(0,255,150,0.16)');
+
+      g.addColorStop(1, 'rgba(0,255,150,0)');
+
+      ctx.fillStyle = g;
+
+      ctx.beginPath();
+
+      ctx.arc(n.x,n.y,rad*6,0,Math.PI*2);
+
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(180,255,170,0.95)';
+
+      ctx.beginPath();
+
+      ctx.arc(n.x,n.y,rad,0,Math.PI*2);
+
+      ctx.fill();
+
+    }
+
+    // terminal flicker overlay (thin horizontal flashes)
+
+    if (Math.random() < 0.02) {
+
+      ctx.fillStyle = 'rgba(0,255,150,0.02)';
+
+      ctx.fillRect(0, Math.random()*window.innerHeight, window.innerWidth, 2 + Math.random()*6);
+
+    }
+
+    requestAnimationFrame(loop);
+
+  }
+
+  requestAnimationFrame(loop);
+
+  // small utility functions
+
+  function randString(len){
+
+    let s = '';
+
+    for (let i=0;i<len;i++){
+
+      s += CHAR_POOL.charAt(Math.floor(Math.random()*CHAR_POOL.length));
+
+    }
+
+    return s;
+
+  }
+
+  function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+  // ensure reposition on orientation change
+
+  window.addEventListener('orientationchange', ()=> setTimeout(resize,200));
+
+  /* ===== TikTok Download Function (unchanged) ===== */
+
+  async function downloadVideo() {
+
+    const url = document.getElementById("videoUrl").value;
+
+    const resultDiv = document.getElementById("result");
+
+    if (!url || !url.includes("tiktok.com")) {
+
+      resultDiv.innerHTML = "❌ Please enter a valid TikTok URL.";
+
+      return;
+
+    }
+
+    resultDiv.innerHTML = "⏳ Fetching video...";
+
+    try {
+
+      const res = await fetch(`https://tikwm.com/api/?url=${encodeURIComponent(url)}`);
+
+      const data = await res.json();
+
+      if (data && data.data && data.data.play) {
+
+        resultDiv.innerHTML =
+
+          `✅ Video Ready!<br><br>
+
+          <a href="${data.data.play}" download target="_blank" class="download-btn">Click here to download</a>`;
+
+      } else {
+
+        resultDiv.innerHTML = "❌ Could not fetch video.";
+
+      }
+
+    } catch (err) {
+
+      console.error(err);
+
+      resultDiv.innerHTML = "❌ Error while fetching video.";
+
+    }
+
+  }
+
+</script>
+
+<script type='text/javascript' src='//pl26635370.revenuecpmgate.com/0d/d6/68/0dd66892ae1350e1c2ac63bd9e54e111.js'></script></body>
+
+</html>
